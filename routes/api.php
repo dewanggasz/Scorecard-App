@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\KpiRuleController;
+use App\Http\Controllers\Api\ScorecardDataController;
 
 // Rute untuk login
 Route::post('/login', [AuthController::class, 'login']);
@@ -20,4 +21,7 @@ Route::middleware(['auth:sanctum', 'role:supervisor'])->group(function () {
     // Rute untuk Manajemen Aturan KPI
     Route::get('kpi-rules', [KpiRuleController::class, 'index']);
     Route::put('kpi-rules/{kpiRule}', [KpiRuleController::class, 'update']);
+
+    // Rute untuk input data scorecard manual
+    Route::post('scorecard-data', [ScorecardDataController::class, 'store']);
 });
