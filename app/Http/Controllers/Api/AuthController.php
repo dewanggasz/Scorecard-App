@@ -39,7 +39,8 @@ class AuthController extends Controller
                     'message' => 'Login successful',
                     'access_token' => $token,
                     'token_type' => 'Bearer',
-                    'user' => $user,
+                    // PERBAIKAN: Muat relasi 'role' sebelum mengirim
+                    'user' => $user->load('role'),
                 ]);
             }
         }
@@ -48,5 +49,15 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Invalid credentials',
         ], 401); // 401 artinya Unauthorized
+    }
+
+    /**
+     * Handle a logout request.
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json(['message' => 'Logged out successfully']);
     }
 }

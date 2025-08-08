@@ -1,8 +1,10 @@
 import React, { useState, createContext, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import axios from './lib/axios'; // Gunakan instance Axios yang sudah dikonfigurasi
+import Layout from './components/Layout'; // <-- Import Layout baru
+import MyPerformance from './pages/MyPerformance'; // <-- Halaman default setelah login
+import UserManagement from './pages/UserManagement'; // <-- Halaman baru
+import axios from './lib/axios';
 
 export const AuthContext = createContext(null);
 
@@ -24,7 +26,6 @@ function App() {
     setAuth(data);
   };
 
-  // Setup Axios interceptor untuk menyertakan token di setiap request
   useEffect(() => {
     const requestInterceptor = axios.interceptors.request.use(config => {
         const token = localStorage.getItem('authToken');
@@ -33,8 +34,6 @@ function App() {
         }
         return config;
     });
-
-    // Cleanup interceptor saat komponen unmount
     return () => {
         axios.interceptors.request.eject(requestInterceptor);
     };
@@ -43,18 +42,18 @@ function App() {
   return (
     <AuthContext.Provider value={{ auth, setAuth: setAuthData }}>
       <BrowserRouter>
-        <div className="bg-gray-100 min-h-screen font-sans">
-          <Routes>
-            <Route
-              path="/login"
-              element={!auth ? <Login /> : <Navigate to="/" />}
-            />
-            <Route
-              path="/"
-              element={auth ? <Dashboard /> : <Navigate to="/login" />}
-            />
-          </Routes>
-        </div>
+        <Routes>
+          <Route path="/login" element={!auth ? <Login /> : <Navigate to="/" />} />
+          
+          {/* Rute yang dilindungi */}
+          <Route path="/" element={auth ? <Layout /> : <Navigate to="/login" />}>
+            {/* Halaman default akan menampilkan MyPerformance */}
+            <Route index element={<MyPerformance />} /> 
+            <Route path="users" element={<UserManagement />} />
+            {/* Tambahkan rute lain di sini nanti */}
+          </Route>
+
+        </Routes>
       </BrowserRouter>
     </AuthContext.Provider>
   );
