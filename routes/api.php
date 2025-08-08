@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\KpiRuleController;
 
 // Rute untuk login
 Route::post('/login', [AuthController::class, 'login']);
@@ -15,4 +16,8 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 Route::middleware(['auth:sanctum', 'role:supervisor'])->group(function () {
     Route::apiResource('users', UserController::class);
+
+    // Rute untuk Manajemen Aturan KPI
+    Route::get('kpi-rules', [KpiRuleController::class, 'index']);
+    Route::put('kpi-rules/{kpiRule}', [KpiRuleController::class, 'update']);
 });
