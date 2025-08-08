@@ -1,9 +1,9 @@
 import React, { useState, createContext, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-import Layout from './components/Layout'; // <-- Import Layout baru
-import MyPerformance from './pages/MyPerformance'; // <-- Halaman default setelah login
-import UserManagement from './pages/UserManagement'; // <-- Halaman baru
+import Layout from './components/Layout';
+import MyPerformance from './pages/MyPerformance';
+import UserManagement from './pages/UserManagement';
 import axios from './lib/axios';
 
 export const AuthContext = createContext(null);
@@ -26,18 +26,21 @@ function App() {
     setAuth(data);
   };
 
+  // ========================================================================
+  // PERUBAHAN KUNCI DI SINI
+  // ========================================================================
+  // useEffect ini akan berjalan setiap kali state 'auth' berubah.
   useEffect(() => {
-    const requestInterceptor = axios.interceptors.request.use(config => {
-        const token = localStorage.getItem('authToken');
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-    });
-    return () => {
-        axios.interceptors.request.eject(requestInterceptor);
-    };
-  }, []);
+    if (auth && auth.token) {
+      // Jika user login, atur header Authorization default untuk semua request Axios
+      axios.defaults.headers.common['Authorization'] = `Bearer ${auth.token}`;
+    } else {
+      // Jika user logout, hapus header Authorization
+      delete axios.defaults.headers.common['Authorization'];
+    }
+  }, [auth]); // <-- Dependensi [auth] memastikan ini berjalan saat login/logout
+  // ========================================================================
+
 
   return (
     <AuthContext.Provider value={{ auth, setAuth: setAuthData }}>
@@ -45,12 +48,9 @@ function App() {
         <Routes>
           <Route path="/login" element={!auth ? <Login /> : <Navigate to="/" />} />
           
-          {/* Rute yang dilindungi */}
           <Route path="/" element={auth ? <Layout /> : <Navigate to="/login" />}>
-            {/* Halaman default akan menampilkan MyPerformance */}
             <Route index element={<MyPerformance />} /> 
             <Route path="users" element={<UserManagement />} />
-            {/* Tambahkan rute lain di sini nanti */}
           </Route>
 
         </Routes>

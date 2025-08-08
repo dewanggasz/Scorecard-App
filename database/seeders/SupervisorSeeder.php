@@ -6,7 +6,6 @@ use Illuminate\Database\Seeder;
 use App\Models\User;
 use App\Models\Role;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class SupervisorSeeder extends Seeder
 {
@@ -15,16 +14,18 @@ class SupervisorSeeder extends Seeder
      */
     public function run(): void
     {
-        // Cari role 'supervisor'
         $supervisorRole = Role::where('name', 'supervisor')->first();
 
-        // Jika role supervisor ada, buat user baru
         if ($supervisorRole) {
+            // Hapus user supervisor lama jika ada untuk menghindari error unique
+            User::where('email', 'supervisor@app.com')->delete();
+
             User::create([
-                'unique_id' => 'SPV-' . Str::random(6),
+                // PERUBAHAN: Generate 6 digit angka acak
+                'unique_id' => mt_rand(100000, 999999),
                 'name' => 'Admin Supervisor',
                 'email' => 'supervisor@app.com',
-                'password' => Hash::make('password'), // Ganti dengan password yang aman
+                'password' => Hash::make('password'),
                 'role_id' => $supervisorRole->id,
                 'join_date' => now(),
                 'is_active' => true,

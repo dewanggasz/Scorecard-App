@@ -6,10 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Response; // <-- TAMBAHKAN BARIS INI
+use Illuminate\Http\Response;
 
 class UserController extends Controller
 {
@@ -18,7 +17,6 @@ class UserController extends Controller
      */
     public function index(): JsonResponse
     {
-        // Ambil semua user beserta relasi 'role'-nya
         $users = User::with('role')->latest()->paginate(10);
         return response()->json($users);
     }
@@ -44,10 +42,11 @@ class UserController extends Controller
             'role_id' => $validated['role_id'],
             'join_date' => $validated['join_date'],
             'team_leader_id' => $validated['team_leader_id'] ?? null,
-            'unique_id' => Str::upper(Str::random(8)), // Generate unique_id
+            // PERUBAHAN: Generate 6 digit angka acak
+            'unique_id' => mt_rand(100000, 999999),
         ]);
 
-        return response()->json($user->load('role'), 201); // 201 = Created
+        return response()->json($user->load('role'), 201);
     }
 
     /**
@@ -55,7 +54,6 @@ class UserController extends Controller
      */
     public function show(User $user): JsonResponse
     {
-        // Muat relasi role dan teamLeader
         return response()->json($user->load('role', 'teamLeader'));
     }
 
@@ -67,6 +65,8 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'email' => ['sometimes', 'required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            // PERUBAHAN: Izinkan update unique_id
+            'unique_id' => ['sometimes', 'required', 'string', Rule::unique('users')->ignore($user->id)],
             'role_id' => 'sometimes|required|exists:roles,id',
             'join_date' => 'sometimes|required|date',
             'team_leader_id' => 'nullable|exists:users,id',
@@ -75,7 +75,6 @@ class UserController extends Controller
 
         $user->update($validated);
 
-        // Update password jika ada di request
         if ($request->has('password') && $request->password) {
             $request->validate(['password' => 'string|min:8']);
             $user->update(['password' => Hash::make($request->password)]);
@@ -87,11 +86,9 @@ class UserController extends Controller
     /**
      * Menghapus user (sebenarnya menonaktifkan).
      */
-    public function destroy(User $user): Response // <-- Peringatan ada di sini
+    public function destroy(User $user): Response
     {
-        // Kita tidak benar-benar menghapus, hanya menonaktifkan
         $user->update(['is_active' => false]);
-
-        return response()->noContent(); // 204 = No Content
+        return response()->noContent();
     }
 }
