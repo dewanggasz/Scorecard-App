@@ -2,7 +2,12 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AuthController; // <-- Tambahkan ini
 
-Route::get('/user', function (Request $request) {
+// Rute untuk login
+Route::post('/login', [AuthController::class, 'login']);
+
+// Rute yang memerlukan autentikasi
+Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
-})->middleware('auth:sanctum');
+});

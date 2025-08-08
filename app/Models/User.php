@@ -1,4 +1,4 @@
-<?php
+<?php // Pastikan tag pembuka PHP ada di awal file
 
 namespace App\Models;
 
@@ -7,11 +7,18 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Sanctum\HasApiTokens; // <-- TAMBAHKAN INI
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    // Tambahkan HasApiTokens di sini
+    use HasFactory, Notifiable, HasApiTokens; // <-- UBAH BARIS INI
 
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
     protected $fillable = [
         'unique_id',
         'name',
@@ -23,11 +30,21 @@ class User extends Authenticatable
         'is_active',
     ];
 
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
+     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
