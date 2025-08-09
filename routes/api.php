@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ScorecardCalculationController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\ScorecardPeriodController;
 use App\Http\Controllers\Api\MyPerformanceController;
+use App\Http\Controllers\Api\DashboardController;
 
 // Rute publik
 Route::post('/login', [AuthController::class, 'login']);
@@ -44,4 +45,7 @@ Route::middleware(['auth:sanctum', 'role:supervisor'])->group(function () {
 
     // Hanya 'store' (membuat) periode yang butuh akses supervisor
     Route::post('/periods', [ScorecardPeriodController::class, 'store']);
+
+    // untuk mengambil data dashboard manajerial
+    Route::get('/dashboard', [DashboardController::class, 'index']);
 });
