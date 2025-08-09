@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             SupervisorSeeder::class,
             KpiRuleSeeder::class,
+            PermissionSeeder::class,
         ]);
     }
 }

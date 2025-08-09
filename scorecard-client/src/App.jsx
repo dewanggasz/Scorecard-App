@@ -6,6 +6,8 @@ import MyPerformance from './pages/MyPerformance';
 import UserManagement from './pages/UserManagement';
 import KpiSettings from './pages/KpiSettings';
 import DataInput from './pages/DataInput';
+import ManagerialDashboard from './pages/ManagerialDashboard';
+import PermissionManagement from './pages/PermissionManagement'
 import axios from './lib/axios';
 
 export const AuthContext = createContext(null);
@@ -51,6 +53,8 @@ function App() {
             <Route path="users" element={<UserManagement />} />
             <Route path="kpi-settings" element={<KpiSettings />} />
             <Route path="data-input" element={<DataInput />} />
+            <Route path="permissions" element={<PermissionManagement />} />
+            <Route path="dashboard" element={<ManagerialDashboard />} />
           </Route>
 
         </Routes>

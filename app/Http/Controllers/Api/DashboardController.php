@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\FinalScorecard;
-use App\Models\Role;
 use App\Models\ScorecardPeriod;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
@@ -18,11 +16,18 @@ class DashboardController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        // PERBAIKAN: Ambil user dari request untuk type-hinting yang lebih baik
-        $user = $request->user();
-        $user->load('role');
+        // ========================================================================
+        // PERBAIKAN KUNCI DI SINI
+        // ========================================================================
+        // Daripada hanya mengandalkan $request->user(), kita ambil ulang dari DB
+        // untuk memastikan relasi 'role' selalu termuat dengan benar.
+        $user = User::with('role')->find($request->user()->id);
+        // ========================================================================
+
+        if (!$user || !$user->role) {
+            return response()->json(['message' => 'Error: User or role data is incomplete.'], 500);
+        }
         
-        // Validasi dan tentukan periode
         $request->validate(['period_id' => 'nullable|exists:scorecard_periods,id']);
         $periodId = $request->input('period_id') ?? ScorecardPeriod::latest('id')->value('id');
 
@@ -30,14 +35,15 @@ class DashboardController extends Controller
             return response()->json(['message' => 'No scoring period found.'], 404);
         }
 
-        // Tentukan data yang akan dikirim berdasarkan peran
-        if ($user->role->name === 'team-leader') {
+        $roleName = $user->role->name;
+
+        if ($roleName === 'team-leader') {
             $data = $this->getDataForTeamLeader($user, $periodId);
-        } elseif ($user->role->name === 'supervisor') {
+        } elseif ($roleName === 'supervisor') {
             $data = $this->getDataForSupervisor($periodId);
         } else {
-            // Agent atau peran lain tidak seharusnya mengakses ini
-            return response()->json(['message' => 'Unauthorized for this dashboard.'], 403);
+            $message = "You are not authorized to view this dashboard. Your role is: '{$roleName}'.";
+            return response()->json(['message' => $message], 403);
         }
 
         return response()->json($data);
@@ -48,23 +54,20 @@ class DashboardController extends Controller
      */
     private function getDataForTeamLeader(User $teamLeader, int $periodId): array
     {
-        // Ambil semua agent di bawah TL ini
         $agents = $teamLeader->agents()->with('role')->where('is_active', true)->get();
         $agentIds = $agents->pluck('id');
 
-        // Ambil scorecard untuk agent-agent tersebut pada periode yang dipilih
         $scorecards = FinalScorecard::whereIn('user_id', $agentIds)
             ->where('period_id', $periodId)
             ->get()
             ->keyBy('user_id');
 
-        // Gabungkan data agent dengan scorecard mereka
         $teamPerformance = $agents->map(function ($agent) use ($scorecards) {
             $scorecard = $scorecards->get($agent->id);
             return [
                 'id' => $agent->id,
                 'name' => $agent->name,
-                'role' => $agent->role->name,
+                'role' => $agent->role ? $agent->role->name : 'No Role Assigned',
                 'total_score' => $scorecard ? $scorecard->total_score : null,
                 'details' => $scorecard ? $scorecard->details : null,
             ];

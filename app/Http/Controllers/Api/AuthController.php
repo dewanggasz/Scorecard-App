@@ -18,37 +18,30 @@ class AuthController extends Controller
      */
     public function login(Request $request): JsonResponse
     {
-        // 1. Validasi input: email dan password wajib diisi
         $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required',
         ]);
 
-        // 2. Coba autentikasi user
         if (Auth::attempt($credentials)) {
-            // 3. Jika berhasil, ambil data user
             $user = Auth::user();
 
-            // Pastikan user adalah instance dari model User
             if ($user instanceof User) {
-                // Buat token baru untuk user
                 $token = $user->createToken('auth_token')->plainTextToken;
 
-                // 4. Kirim response sukses beserta token dan data user
+                // PERBAIKAN: Muat relasi role DAN hak aksesnya (permissions)
+                $user->load('role.permissions');
+
                 return response()->json([
                     'message' => 'Login successful',
                     'access_token' => $token,
                     'token_type' => 'Bearer',
-                    // PERBAIKAN: Muat relasi 'role' sebelum mengirim
-                    'user' => $user->load('role'),
+                    'user' => $user,
                 ]);
             }
         }
 
-        // 5. Jika gagal, kirim response error
-        return response()->json([
-            'message' => 'Invalid credentials',
-        ], 401); // 401 artinya Unauthorized
+        return response()->json(['message' => 'Invalid credentials'], 401);
     }
 
     /**

@@ -62,7 +62,7 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Role::class);
     }
-
+    
     /**
      * An agent belongs to a team leader.
      */
@@ -70,6 +70,7 @@ class User extends Authenticatable
     {
         return $this->belongsTo(User::class, 'team_leader_id');
     }
+    
 
     /**
      * A team leader has many agents.
@@ -86,4 +87,13 @@ class User extends Authenticatable
     {
         return $this->hasMany(FinalScorecard::class);
     }
+
+    /**
+     * Cek apakah user memiliki hak akses tertentu.
+     */
+    public function hasPermission(string $permissionName): bool
+    {
+        return $this->role->permissions()->where('name', $permissionName)->exists();
+    }
+    
 }
