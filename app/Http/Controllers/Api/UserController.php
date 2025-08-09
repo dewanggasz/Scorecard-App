@@ -13,11 +13,24 @@ use Illuminate\Http\Response;
 class UserController extends Controller
 {
     /**
-     * Menampilkan daftar semua user.
+     * Menampilkan daftar semua user, dengan filter status aktif.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $users = User::with('role')->latest()->paginate(10);
+        $query = User::with('role');
+
+        // Filter berdasarkan peran jika ada
+        if ($request->has('role')) {
+            $query->whereHas('role', function ($q) use ($request) {
+                $q->where('name', $request->role);
+            });
+        }
+
+        // Defaultnya akan mengambil user yang aktif (true)
+        $isActive = filter_var($request->query('is_active', true), FILTER_VALIDATE_BOOLEAN);
+        $query->where('is_active', $isActive);
+
+        $users = $query->latest()->paginate(15);
         return response()->json($users);
     }
 
@@ -84,11 +97,29 @@ class UserController extends Controller
     }
 
     /**
-     * Menghapus user (sebenarnya menonaktifkan).
+     * Menonaktifkan seorang user.
      */
     public function destroy(User $user): Response
     {
         $user->update(['is_active' => false]);
+        return response()->noContent();
+    }
+
+    /**
+     * (BARU) Mengaktifkan kembali seorang user.
+     */
+    public function restore(User $user): JsonResponse
+    {
+        $user->update(['is_active' => true]);
+        return response()->json(['message' => 'User has been reactivated.']);
+    }
+
+    /**
+     * (BARU) Menghapus user secara permanen.
+     */
+    public function forceDelete(User $user): Response
+    {
+        $user->delete(); // Ini akan menghapus permanen dari database
         return response()->noContent();
     }
 }

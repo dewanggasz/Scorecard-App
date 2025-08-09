@@ -7,27 +7,41 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\KpiRuleController;
 use App\Http\Controllers\Api\ScorecardDataController;
 use App\Http\Controllers\Api\ScorecardCalculationController;
+use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\ScorecardPeriodController;
+use App\Http\Controllers\Api\MyPerformanceController;
 
-// Rute untuk login
+// Rute publik
 Route::post('/login', [AuthController::class, 'login']);
 
-// Rute yang memerlukan autentikasi
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
+// ========================================================================
+// PERUBAHAN KUNCI DI SINI
+// ========================================================================
+
+// Grup rute yang bisa diakses oleh SEMUA PENGGUNA yang sudah login
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/roles', [RoleController::class, 'index']);
+    Route::get('/my-performance', [MyPerformanceController::class, 'index']);
+    
+    // Memindahkan rute periods ke sini agar bisa diakses semua peran
+    Route::get('/periods', [ScorecardPeriodController::class, 'index']);
 });
 
-Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
-
+// Grup rute yang HANYA bisa diakses oleh SUPERVISOR yang sudah login
 Route::middleware(['auth:sanctum', 'role:supervisor'])->group(function () {
     Route::apiResource('users', UserController::class);
-
-    // Rute untuk Manajemen Aturan KPI
+    Route::post('users/{user}/restore', [UserController::class, 'restore']);
+    Route::delete('users/{user}/force-delete', [UserController::class, 'forceDelete']);
+    
     Route::get('kpi-rules', [KpiRuleController::class, 'index']);
     Route::put('kpi-rules/{kpiRule}', [KpiRuleController::class, 'update']);
-
-    // Rute untuk input data scorecard manual
+    Route::post('kpi-rules', [KpiRuleController::class, 'store']);
+    Route::delete('kpi-rules/{role}/{kpi_name}', [KpiRuleController::class, 'destroyGroup']);
+    
     Route::post('scorecard-data', [ScorecardDataController::class, 'store']);
-
-    // Rute untuk memicu kalkulasi scorecard
     Route::post('scorecards/calculate', [ScorecardCalculationController::class, 'calculate']);
+
+    // Hanya 'store' (membuat) periode yang butuh akses supervisor
+    Route::post('/periods', [ScorecardPeriodController::class, 'store']);
 });

@@ -2,7 +2,7 @@ import React, { useContext } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../App';
 import axios from '../lib/axios';
-import { Home, Users, LogOut } from 'lucide-react'; // <-- Import ikon dari Lucide
+import { Home, Users, LogOut, Settings, Database } from 'lucide-react';
 
 const Sidebar = () => {
   const { auth, setAuth } = useContext(AuthContext);
@@ -46,6 +46,16 @@ const Sidebar = () => {
               <NavLink to="/users" className={navLinkClasses}>
                 <Users className="w-5 h-5" />
                 <span className="mx-4 font-medium">User Management</span>
+              </NavLink>
+              
+              <NavLink to="/kpi-settings" className={navLinkClasses}>
+                <Settings className="w-5 h-5" />
+                <span className="mx-4 font-medium">KPI Settings</span>
+              </NavLink>
+
+              <NavLink to="/data-input" className={navLinkClasses}>
+                <Database className="w-5 h-5" />
+                <span className="mx-4 font-medium">Data Input</span>
               </NavLink>
             </>
           )}

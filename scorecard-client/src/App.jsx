@@ -4,6 +4,8 @@ import Login from './pages/Login';
 import Layout from './components/Layout';
 import MyPerformance from './pages/MyPerformance';
 import UserManagement from './pages/UserManagement';
+import KpiSettings from './pages/KpiSettings';
+import DataInput from './pages/DataInput';
 import axios from './lib/axios';
 
 export const AuthContext = createContext(null);
@@ -12,35 +14,31 @@ function App() {
   const [auth, setAuth] = useState(() => {
     const token = localStorage.getItem('authToken');
     const user = localStorage.getItem('authUser');
+    
+    // PERBAIKAN: Langsung atur header Axios saat inisialisasi
+    if (token) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    }
+    
     return token && user ? { token, user: JSON.parse(user) } : null;
   });
 
   const setAuthData = (data) => {
     if (data) {
-      localStorage.setItem('authToken', data.token);
-      localStorage.setItem('authUser', JSON.stringify(data.user));
+      const { token, user } = data;
+      localStorage.setItem('authToken', token);
+      localStorage.setItem('authUser', JSON.stringify(user));
+      // Atur header saat login
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      setAuth({ token, user });
     } else {
       localStorage.removeItem('authToken');
       localStorage.removeItem('authUser');
-    }
-    setAuth(data);
-  };
-
-  // ========================================================================
-  // PERUBAHAN KUNCI DI SINI
-  // ========================================================================
-  // useEffect ini akan berjalan setiap kali state 'auth' berubah.
-  useEffect(() => {
-    if (auth && auth.token) {
-      // Jika user login, atur header Authorization default untuk semua request Axios
-      axios.defaults.headers.common['Authorization'] = `Bearer ${auth.token}`;
-    } else {
-      // Jika user logout, hapus header Authorization
+      // Hapus header saat logout
       delete axios.defaults.headers.common['Authorization'];
+      setAuth(null);
     }
-  }, [auth]); // <-- Dependensi [auth] memastikan ini berjalan saat login/logout
-  // ========================================================================
-
+  };
 
   return (
     <AuthContext.Provider value={{ auth, setAuth: setAuthData }}>
@@ -51,6 +49,8 @@ function App() {
           <Route path="/" element={auth ? <Layout /> : <Navigate to="/login" />}>
             <Route index element={<MyPerformance />} /> 
             <Route path="users" element={<UserManagement />} />
+            <Route path="kpi-settings" element={<KpiSettings />} />
+            <Route path="data-input" element={<DataInput />} />
           </Route>
 
         </Routes>

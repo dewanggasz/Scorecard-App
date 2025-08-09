@@ -17,102 +17,101 @@ class ScorecardService
      */
     public function calculateForUser(User $user, ScorecardPeriod $period): FinalScorecard
     {
-        // 1. Ambil semua data mentah dan aturan KPI yang relevan
         $rawData = $this->getRawDataForUser($user, $period);
         $kpiRules = $this->getKpiRulesForRole($user->role);
 
         $totalScore = 0;
         $scoreDetails = [];
 
-        // 2. Loop melalui setiap aturan KPI untuk peran pengguna
         foreach ($kpiRules as $kpiName => $rules) {
-            // Ambil nilai mentah untuk KPI saat ini
             $rawValue = $rawData->get($kpiName);
             $kpiScore = 0;
 
             if (!is_null($rawValue)) {
-                // 3. Cari skor yang sesuai berdasarkan nilai mentah dan aturan
                 $kpiScore = $this->findScore($rawValue, $rules);
             }
 
-            // Simpan detail perhitungan
             $scoreDetails[$kpiName] = [
                 'value' => $rawValue,
                 'score' => $kpiScore,
             ];
-
-            // Tambahkan ke total skor
             $totalScore += $kpiScore;
         }
 
-        // 4. Simpan hasil akhir ke database
         return FinalScorecard::updateOrCreate(
-            [
-                'user_id' => $user->id,
-                'period_id' => $period->id,
-            ],
-            [
-                'total_score' => $totalScore,
-                'details' => $scoreDetails,
-            ]
+            ['user_id' => $user->id, 'period_id' => $period->id],
+            ['total_score' => $totalScore, 'details' => $scoreDetails]
         );
     }
 
-    /**
-     * Mengambil data mentah dari database.
-     */
     private function getRawDataForUser(User $user, ScorecardPeriod $period): Collection
     {
         return RawDataEntry::where('user_id', $user->id)
             ->where('period_id', $period->id)
-            ->pluck('value', 'kpi_name'); // Hasilnya: ['AHT' => '295', 'QA' => '0.95']
+            ->pluck('value', 'kpi_name');
     }
 
-    /**
-     * Mengambil aturan KPI dari database.
-     */
     private function getKpiRulesForRole($role): Collection
     {
         return KpiRule::where('role_id', $role->id)
             ->get()
-            ->groupBy('kpi_name'); // Hasilnya: ['AHT' => [aturan1, aturan2, ...]]
+            ->groupBy('kpi_name');
     }
 
     /**
      * Mencari skor yang cocok berdasarkan nilai dan serangkaian aturan.
-     * Ini adalah inti dari mesin kalkulasi.
+     */
+    /**
+     * Mencari skor yang cocok berdasarkan nilai dan serangkaian aturan.
      */
     private function findScore($value, Collection $rules): float
     {
-        // Coba konversi nilai ke angka jika memungkinkan
+        // ==========================================================
+        // PERUBAHAN 1: Konversi AHT dari format HH:MM:SS ke detik
+        // ==========================================================
+        // Cek jika nama KPI mengandung 'AHT' dan format nilainya adalah waktu
+        if (str_contains($rules->first()->kpi_name, 'AHT') && preg_match('/^\d{1,2}:\d{2}:\d{2}$/', $value)) {
+            $parts = explode(':', $value);
+            // Konversi jam, menit, detik ke total detik
+            $seconds = ($parts[0] * 3600) + ($parts[1] * 60) + $parts[2];
+            $value = (string)$seconds; // Ganti nilai asli dengan total detik
+        }
+
         $numericValue = is_numeric($value) ? (float) $value : null;
 
         foreach ($rules->sortByDesc('level') as $rule) {
-            $condition = $rule->description;
+            $conditionText = $rule->description;
 
-            // Jika kondisinya berbasis teks (e.g., "Perfect Attendance")
+            // Logika untuk nilai berbasis teks (tidak berubah)
             if (is_null($numericValue)) {
-                if (strtolower($value) === strtolower($condition)) {
+                if (strtolower($value) === strtolower($conditionText)) {
                     return (float) $rule->score;
                 }
                 continue;
             }
 
-            // Jika kondisinya berbasis angka
-            // Membersihkan kondisi dari karakter spasi dan persen
-            $condition = str_replace([' ', '%'], '', $condition);
+            // Logika untuk nilai berbasis angka
+            $cleanCondition = str_replace([' ', '%'], '', $conditionText);
 
-            // Logika untuk rentang (e.g., "30-39" atau "85-95")
-            if (strpos($condition, '-') !== false) {
-                [$min, $max] = explode('-', $condition);
+            // Logika untuk rentang (e.g., "30-39") (tidak berubah)
+            if (strpos($cleanCondition, '-') !== false) {
+                [$min, $max] = explode('-', $cleanCondition);
                 if ($numericValue >= (float) $min && $numericValue <= (float) $max) {
                     return (float) $rule->score;
                 }
             }
-            // Logika untuk perbandingan (e.g., ">=40", "<20", "<=300")
-            elseif (preg_match('/(>=|<=|>|<)(\d+\.?\d*)/', $condition, $matches)) {
+            // Logika untuk perbandingan (e.g., ">=40", "<20")
+            elseif (preg_match('/(>=|<=|>|<)(\d+\.?\d*)/', $cleanCondition, $matches)) {
                 $operator = $matches[1];
                 $limit = (float) $matches[2];
+
+                // ==========================================================
+                // PERUBAHAN 2: Hapus pembagian 100 untuk persentase
+                // Ini akan membandingkan angka secara langsung (misal: 95 dengan 94)
+                // ==========================================================
+                // if (strpos($conditionText, '%') !== false) {
+                //     $limit /= 100;
+                // }
 
                 switch ($operator) {
                     case '>=': if ($numericValue >= $limit) return (float) $rule->score; break;
@@ -121,14 +120,14 @@ class ScorecardService
                     case '<':  if ($numericValue < $limit)  return (float) $rule->score; break;
                 }
             }
-            // Logika untuk angka pasti (e.g., "100")
-            elseif (is_numeric($condition)) {
-                if ($numericValue == (float) $condition) {
+            // Logika untuk angka pasti (e.g., "100") (tidak berubah)
+            elseif (is_numeric($cleanCondition)) {
+                if ($numericValue == (float) $cleanCondition) {
                     return (float) $rule->score;
                 }
             }
         }
 
-        return 0.0; // Jika tidak ada aturan yang cocok
+        return 0.0;
     }
 }

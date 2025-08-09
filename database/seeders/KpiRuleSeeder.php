@@ -15,12 +15,10 @@ class KpiRuleSeeder extends Seeder
      */
     public function run(): void
     {
-        // Matikan pengecekan foreign key untuk truncate
         Schema::disableForeignKeyConstraints();
         DB::table('kpi_rules')->truncate();
         Schema::enableForeignKeyConstraints();
 
-        // Ambil ID dari setiap peran
         $agentInboundRole = Role::where('name', 'agent-inbound')->first();
         $agentSurjamRole = Role::where('name', 'agent-surjam')->first();
         $teamLeaderRole = Role::where('name', 'team-leader')->first();
@@ -42,7 +40,7 @@ class KpiRuleSeeder extends Seeder
                 ['kpi_name' => 'Productivity/Day', 'level' => 1, 'description' => '< 20', 'score' => 0.1],
                 // Utilization
                 ['kpi_name' => 'Utilization', 'level' => 4, 'description' => '>= 98%', 'score' => 0.6],
-                ['kpi_name' => 'Utilization', 'level' => 3, 'description' => '> 95% - < 98%', 'score' => 0.4],
+                ['kpi_name' => 'Utilization', 'level' => 3, 'description' => '96% - 97%', 'score' => 0.4],
                 ['kpi_name' => 'Utilization', 'level' => 2, 'description' => '95%', 'score' => 0.2],
                 ['kpi_name' => 'Utilization', 'level' => 1, 'description' => '< 95%', 'score' => 0.1],
                 // Service Level
@@ -51,24 +49,24 @@ class KpiRuleSeeder extends Seeder
                 ['kpi_name' => 'Service Level', 'level' => 2, 'description' => '94%', 'score' => 0.2],
                 ['kpi_name' => 'Service Level', 'level' => 1, 'description' => '< 93%', 'score' => 0.1],
                 // Attendance
-                ['kpi_name' => 'Attendance', 'level' => 4, 'description' => 'Perfect Attendance', 'score' => 0.6],
-                ['kpi_name' => 'Attendance', 'level' => 3, 'description' => 'No sickness with 1 lateness', 'score' => 0.4],
-                ['kpi_name' => 'Attendance', 'level' => 2, 'description' => 'Sickness with 1 lateness or sickness without lateness', 'score' => 0.2],
-                ['kpi_name' => 'Attendance', 'level' => 1, 'description' => 'Found absenteeism (alpha/permit) or more than 1 lateness', 'score' => 0.1],
+                ['kpi_name' => 'Attendance', 'level' => 4, 'description' => '100%', 'score' => 0.6],
+                ['kpi_name' => 'Attendance', 'level' => 3, 'description' => '99%', 'score' => 0.4],
+                ['kpi_name' => 'Attendance', 'level' => 2, 'description' => '94% - 98%', 'score' => 0.2],
+                ['kpi_name' => 'Attendance', 'level' => 1, 'description' => '<94%', 'score' => 0.1],
                 // QA
-                ['kpi_name' => 'QA', 'level' => 4, 'description' => '100%', 'score' => 0.4],
-                ['kpi_name' => 'QA', 'level' => 3, 'description' => '> 95% - < 100%', 'score' => 0.2],
-                ['kpi_name' => 'QA', 'level' => 2, 'description' => '85% - 95%', 'score' => 0.1],
+                ['kpi_name' => 'QA', 'level' => 4, 'description' => '>= 96%', 'score' => 0.4],
+                ['kpi_name' => 'QA', 'level' => 3, 'description' => '90% - 95%', 'score' => 0.2],
+                ['kpi_name' => 'QA', 'level' => 2, 'description' => '85% - 89%', 'score' => 0.1],
                 ['kpi_name' => 'QA', 'level' => 1, 'description' => '< 85%', 'score' => 0.05],
                 // Excess
-                ['kpi_name' => 'Excess', 'level' => 4, 'description' => 'No excess', 'score' => 0.4],
-                ['kpi_name' => 'Excess', 'level' => 3, 'description' => '1 excess <= Rp.10.000', 'score' => 0.2],
-                ['kpi_name' => 'Excess', 'level' => 2, 'description' => '1 excess > Rp.10.000 - < Rp.500.000', 'score' => 0.1],
-                ['kpi_name' => 'Excess', 'level' => 1, 'description' => 'Found more than 1 excess @ < Rp.500.000 or 1 excess >= Rp.500.000', 'score' => 0.05],
+                ['kpi_name' => 'Excess', 'level' => 4, 'description' => '100%', 'score' => 0.4],
+                ['kpi_name' => 'Excess', 'level' => 3, 'description' => '90%', 'score' => 0.2],
+                ['kpi_name' => 'Excess', 'level' => 2, 'description' => '80%', 'score' => 0.1],
+                ['kpi_name' => 'Excess', 'level' => 1, 'description' => '<80%', 'score' => 0.05],
                 // Testing Score
                 ['kpi_name' => 'Testing Score', 'level' => 4, 'description' => '100', 'score' => 0.2],
-                ['kpi_name' => 'Testing Score', 'level' => 3, 'description' => '90 - < 100', 'score' => 0.1],
-                ['kpi_name' => 'Testing Score', 'level' => 2, 'description' => '80 - < 90', 'score' => 0.05],
+                ['kpi_name' => 'Testing Score', 'level' => 3, 'description' => '90 - 99', 'score' => 0.1],
+                ['kpi_name' => 'Testing Score', 'level' => 2, 'description' => '80 - 89', 'score' => 0.05],
                 ['kpi_name' => 'Testing Score', 'level' => 1, 'description' => '< 80', 'score' => 0.02],
             ];
 
@@ -124,25 +122,26 @@ class KpiRuleSeeder extends Seeder
                 ['kpi_name' => 'Kesalahan Perhitungan', 'level' => 1, 'description' => '> 2', 'score' => 0.05],
                 // QA
                 ['kpi_name' => 'QA', 'level' => 4, 'description' => '>= 90%', 'score' => 0.4],
-                ['kpi_name' => 'QA', 'level' => 3, 'description' => '> 85% - < 90%', 'score' => 0.2],
-                ['kpi_name' => 'QA', 'level' => 2, 'description' => '80% - 85%', 'score' => 0.1],
+                ['kpi_name' => 'QA', 'level' => 3, 'description' => '85% - 89%', 'score' => 0.2],
+                ['kpi_name' => 'QA', 'level' => 2, 'description' => '80% - 84%', 'score' => 0.1],
                 ['kpi_name' => 'QA', 'level' => 1, 'description' => '< 80%', 'score' => 0.05],
                 // Attendance
-                ['kpi_name' => 'Attendance', 'level' => 4, 'description' => 'Perfect Attendance', 'score' => 0.4],
-                ['kpi_name' => 'Attendance', 'level' => 3, 'description' => 'No sickness with 1 lateness', 'score' => 0.2],
-                ['kpi_name' => 'Attendance', 'level' => 2, 'description' => 'Sickness with 1 lateness or sickness without lateness', 'score' => 0.1],
-                ['kpi_name' => 'Attendance', 'level' => 1, 'description' => 'Found absenteeism (alpha/permit) or more than 1 lateness', 'score' => 0.05],
+                ['kpi_name' => 'Attendance', 'level' => 4, 'description' => '100%', 'score' => 0.4],
+                ['kpi_name' => 'Attendance', 'level' => 3, 'description' => '99%', 'score' => 0.2],
+                ['kpi_name' => 'Attendance', 'level' => 2, 'description' => '94% - 98%', 'score' => 0.1],
+                ['kpi_name' => 'Attendance', 'level' => 1, 'description' => '<94%', 'score' => 0.05],
                 // Excess
-                ['kpi_name' => 'Excess', 'level' => 4, 'description' => '0', 'score' => 0.2],
-                ['kpi_name' => 'Excess', 'level' => 3, 'description' => '1', 'score' => 0.1],
-                ['kpi_name' => 'Excess', 'level' => 2, 'description' => '2', 'score' => 0.05],
-                ['kpi_name' => 'Excess', 'level' => 1, 'description' => '> 2', 'score' => 0.02],
+                ['kpi_name' => 'Excess', 'level' => 4, 'description' => '100%', 'score' => 0.2],
+                ['kpi_name' => 'Excess', 'level' => 3, 'description' => '90%', 'score' => 0.1],
+                ['kpi_name' => 'Excess', 'level' => 2, 'description' => '80%', 'score' => 0.05],
+                ['kpi_name' => 'Excess', 'level' => 1, 'description' => '<80%', 'score' => 0.02],
                 // Testing Score
                 ['kpi_name' => 'Testing Score', 'level' => 4, 'description' => '100', 'score' => 0.2],
-                ['kpi_name' => 'Testing Score', 'level' => 3, 'description' => '90 - < 100', 'score' => 0.1],
-                ['kpi_name' => 'Testing Score', 'level' => 2, 'description' => '80 - < 90', 'score' => 0.05],
+                ['kpi_name' => 'Testing Score', 'level' => 3, 'description' => '90 - 99', 'score' => 0.1],
+                ['kpi_name' => 'Testing Score', 'level' => 2, 'description' => '80 - 89', 'score' => 0.05],
                 ['kpi_name' => 'Testing Score', 'level' => 1, 'description' => '< 80', 'score' => 0.02],
             ];
+            
             foreach ($surjamRules as $rule) {
                 KpiRule::create(array_merge($rule, ['role_id' => $agentSurjamRole->id]));
             }
@@ -159,10 +158,10 @@ class KpiRuleSeeder extends Seeder
                 ['kpi_name' => 'Average Scorecard Team', 'level' => 2, 'description' => '2 - < 3', 'score' => 0.8],
                 ['kpi_name' => 'Average Scorecard Team', 'level' => 1, 'description' => '< 2', 'score' => 0.2],
                 // Attendance
-                ['kpi_name' => 'Attendance', 'level' => 4, 'description' => 'Perfect Attendance', 'score' => 0.6],
-                ['kpi_name' => 'Attendance', 'level' => 3, 'description' => 'No sickness with 1 lateness', 'score' => 0.4],
-                ['kpi_name' => 'Attendance', 'level' => 2, 'description' => 'Sickness with 1 lateness or sickness without lateness', 'score' => 0.2],
-                ['kpi_name' => 'Attendance', 'level' => 1, 'description' => 'Found absenteeism (alpha/permit) or more than 1 lateness', 'score' => 0.1],
+                ['kpi_name' => 'Attendance', 'level' => 4, 'description' => '100%', 'score' => 0.6],
+                ['kpi_name' => 'Attendance', 'level' => 3, 'description' => '99%', 'score' => 0.4],
+                ['kpi_name' => 'Attendance', 'level' => 2, 'description' => '94% - 98%', 'score' => 0.2],
+                ['kpi_name' => 'Attendance', 'level' => 1, 'description' => '<94%', 'score' => 0.1],
                 // Turnover
                 ['kpi_name' => 'Turnover', 'level' => 4, 'description' => '0', 'score' => 0.6],
                 ['kpi_name' => 'Turnover', 'level' => 3, 'description' => '1', 'score' => 0.4],
@@ -175,10 +174,11 @@ class KpiRuleSeeder extends Seeder
                 ['kpi_name' => 'Attitude', 'level' => 1, 'description' => 'Bad', 'score' => 0.05],
                 // Testing Score
                 ['kpi_name' => 'Testing Score', 'level' => 4, 'description' => '100', 'score' => 0.4],
-                ['kpi_name' => 'Testing Score', 'level' => 3, 'description' => '90 - < 100', 'score' => 0.2],
-                ['kpi_name' => 'Testing Score', 'level' => 2, 'description' => '80 - < 90', 'score' => 0.1],
+                ['kpi_name' => 'Testing Score', 'level' => 3, 'description' => '90 - 99', 'score' => 0.2],
+                ['kpi_name' => 'Testing Score', 'level' => 2, 'description' => '80 - 89', 'score' => 0.1],
                 ['kpi_name' => 'Testing Score', 'level' => 1, 'description' => '< 80', 'score' => 0.05],
             ];
+            
             foreach ($tlRules as $rule) {
                 KpiRule::create(array_merge($rule, ['role_id' => $teamLeaderRole->id]));
             }
