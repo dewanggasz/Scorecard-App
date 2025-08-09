@@ -11,6 +11,9 @@ use App\Http\Controllers\Api\ScorecardCalculationController;
 use App\Http\Controllers\Api\ScorecardDataController;
 use App\Http\Controllers\Api\ScorecardPeriodController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Http\Controllers\Api\FeedbackCommentController;
+use App\Http\Controllers\Api\UserPerformanceController;
+use App\Http\Controllers\Api\ChartController;
 use App\Http\Controllers\Api\UserController;
 
 /*
@@ -34,6 +37,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/my-performance', [MyPerformanceController::class, 'index']);
     Route::get('/periods', [ScorecardPeriodController::class, 'index']);
     Route::get('/roles', [RoleController::class, 'index']);
+
+    // Rute untuk fitur feedback
+    Route::get('/scorecards/{scorecard}/comments', [FeedbackCommentController::class, 'index']);
+    Route::post('/scorecards/{scorecard}/comments', [FeedbackCommentController::class, 'store']);
 });
 
 
@@ -46,6 +53,9 @@ Route::middleware('auth:sanctum')->group(function () {
 // Hak Akses: view-team-dashboard (diberikan ke Supervisor & Team Leader)
 Route::middleware(['auth:sanctum', 'role:view-team-dashboard'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index']);
+
+    Route::get('/users/{user}/performance', [UserPerformanceController::class, 'show']);
+    Route::get('/charts', [ChartController::class, 'index']);
 });
 
 

@@ -4,123 +4,100 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\FinalScorecard;
-use App\Models\ScorecardPeriod;
 use App\Models\User;
+use App\Models\ScorecardPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
 class DashboardController extends Controller
 {
-    /**
-     * Mengambil data dashboard berdasarkan peran pengguna.
-     */
     public function index(Request $request): JsonResponse
     {
-        // ========================================================================
-        // PERBAIKAN KUNCI DI SINI
-        // ========================================================================
-        // Daripada hanya mengandalkan $request->user(), kita ambil ulang dari DB
-        // untuk memastikan relasi 'role' selalu termuat dengan benar.
-        $user = User::with('role')->find($request->user()->id);
-        // ========================================================================
-
-        if (!$user || !$user->role) {
-            return response()->json(['message' => 'Error: User or role data is incomplete.'], 500);
+        $user = $request->user()->load('role');
+        if (!$user->role) {
+            return response()->json(['message' => 'Error: User role not found.'], 500);
         }
-        
-        $request->validate(['period_id' => 'nullable|exists:scorecard_periods,id']);
-        $periodId = $request->input('period_id') ?? ScorecardPeriod::latest('id')->value('id');
 
+        $request->validate([
+            'period_id' => 'nullable|exists:scorecard_periods,id',
+            'role_id' => 'nullable|exists:roles,id',
+            'team_leader_id' => 'nullable|exists:users,id',
+        ]);
+
+        $periodId = $request->input('period_id') ?? ScorecardPeriod::latest('id')->value('id');
         if (!$periodId) {
             return response()->json(['message' => 'No scoring period found.'], 404);
         }
 
         $roleName = $user->role->name;
+        $isSupervisorOrQA = in_array($roleName, ['supervisor', 'qa-trainer']);
 
-        if ($roleName === 'team-leader') {
-            $data = $this->getDataForTeamLeader($user, $periodId);
-        } elseif ($roleName === 'supervisor') {
-            $data = $this->getDataForSupervisor($periodId);
-        } else {
-            $message = "You are not authorized to view this dashboard. Your role is: '{$roleName}'.";
-            return response()->json(['message' => $message], 403);
+        // Tentukan lingkup pengguna yang akan dilihat
+        $userQuery = User::query();
+        if ($isSupervisorOrQA) {
+            // SPV & QA bisa melihat semua user (kecuali diri mereka sendiri dan SPV lain)
+            $userQuery->where('id', '!=', $user->id)
+                      ->whereHas('role', fn($q) => $q->where('name', '!=', 'supervisor'));
+        } elseif ($roleName === 'team-leader') {
+            // TL hanya bisa melihat agent di bawahnya
+            $userQuery->where('team_leader_id', $user->id);
         }
 
-        return response()->json($data);
+        // Terapkan filter dari frontend
+        if ($request->filled('role_id')) {
+            $userQuery->where('role_id', $request->role_id);
+        }
+        if ($request->filled('team_leader_id')) {
+            $userQuery->where('team_leader_id', $request->team_leader_id);
+        }
+
+        $visibleUserIds = $userQuery->pluck('id');
+
+        // Ambil data performa lengkap untuk tabel
+        $allUsersPerformance = $this->getDetailedPerformance($visibleUserIds, $periodId);
+
+        // Ambil data Top 3 Performers
+        $topInbound = $this->getTopPerformers($visibleUserIds, $periodId, 'agent-inbound');
+        $topSurjam = $this->getTopPerformers($visibleUserIds, $periodId, 'agent-surjam');
+        
+        return response()->json([
+            'all_users_performance' => $allUsersPerformance,
+            'top_performers' => [
+                'inbound' => $topInbound,
+                'surjam' => $topSurjam,
+            ],
+        ]);
     }
 
-    /**
-     * Mengambil data untuk dashboard Team Leader.
-     */
-    private function getDataForTeamLeader(User $teamLeader, int $periodId): array
+    private function getDetailedPerformance($userIds, $periodId)
     {
-        $agents = $teamLeader->agents()->with('role')->where('is_active', true)->get();
-        $agentIds = $agents->pluck('id');
-
-        $scorecards = FinalScorecard::whereIn('user_id', $agentIds)
+        $users = User::with(['role', 'teamLeader'])->whereIn('id', $userIds)->get();
+        $scorecards = FinalScorecard::whereIn('user_id', $userIds)
             ->where('period_id', $periodId)
-            ->get()
-            ->keyBy('user_id');
+            ->get()->keyBy('user_id');
 
-        $teamPerformance = $agents->map(function ($agent) use ($scorecards) {
-            $scorecard = $scorecards->get($agent->id);
+        return $users->map(function ($user) use ($scorecards) {
+            $scorecard = $scorecards->get($user->id);
             return [
-                'id' => $agent->id,
-                'name' => $agent->name,
-                'role' => $agent->role ? $agent->role->name : 'No Role Assigned',
+                'id' => $user->id,
+                'name' => $user->name,
+                'unique_id' => $user->unique_id,
+                'role' => $user->role,
+                'team_leader_name' => $user->teamLeader->name ?? 'N/A',
                 'total_score' => $scorecard ? $scorecard->total_score : null,
-                'details' => $scorecard ? $scorecard->details : null,
+                'scorecard_details' => $scorecard ? $scorecard->details : null,
             ];
         });
-
-        return [
-            'team_name' => $teamLeader->name . "'s Team",
-            'performance' => $teamPerformance,
-        ];
     }
 
-    /**
-     * Mengambil data untuk dashboard Supervisor.
-     */
-    private function getDataForSupervisor(int $periodId): array
+    private function getTopPerformers($userIds, $periodId, $roleName)
     {
-        // 1. Ambil data Top 3 Performers
-        $topPerformers = FinalScorecard::where('period_id', $periodId)
-            ->with(['user' => function ($query) {
-                $query->select('id', 'name', 'role_id');
-            }, 'user.role'])
+        return FinalScorecard::where('period_id', $periodId)
+            ->whereIn('user_id', $userIds)
+            ->whereHas('user.role', fn($q) => $q->where('name', $roleName))
+            ->with('user:id,name')
             ->orderBy('total_score', 'desc')
             ->limit(3)
             ->get();
-
-        // 2. Ambil data performa yang dikelompokkan per tim
-        $teamLeaders = User::whereHas('role', function ($query) {
-                $query->where('name', 'team-leader');
-            })
-            ->where('is_active', true)
-            ->with(['agents' => function ($query) {
-                $query->where('is_active', true);
-            }])
-            ->get();
-
-        $teamPerformance = $teamLeaders->map(function ($tl) use ($periodId) {
-            $agentIds = $tl->agents->pluck('id');
-            
-            $averageScore = FinalScorecard::whereIn('user_id', $agentIds)
-                ->where('period_id', $periodId)
-                ->avg('total_score');
-
-            return [
-                'team_leader_id' => $tl->id,
-                'team_leader_name' => $tl->name,
-                'member_count' => $agentIds->count(),
-                'average_score' => $averageScore ? round($averageScore, 2) : null,
-            ];
-        });
-
-        return [
-            'top_performers' => $topPerformers,
-            'team_performance' => $teamPerformance,
-        ];
     }
 }
