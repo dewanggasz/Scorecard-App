@@ -30,11 +30,10 @@ class DashboardController extends Controller
         }
 
         $roleName = $user->role->name;
-        $isSupervisorOrQA = in_array($roleName, ['supervisor', 'qa-trainer']);
-
-        // Tentukan lingkup pengguna yang akan dilihat
+        
+        // Tentukan lingkup pengguna awal berdasarkan peran yang login
         $userQuery = User::query();
-        if ($isSupervisorOrQA) {
+        if (in_array($roleName, ['supervisor', 'qa-trainer'])) {
             // SPV & QA bisa melihat semua user (kecuali diri mereka sendiri dan SPV lain)
             $userQuery->where('id', '!=', $user->id)
                       ->whereHas('role', fn($q) => $q->where('name', '!=', 'supervisor'));
@@ -47,7 +46,7 @@ class DashboardController extends Controller
         if ($request->filled('role_id')) {
             $userQuery->where('role_id', $request->role_id);
         }
-        if ($request->filled('team_leader_id')) {
+        if ($request->filled('team_leader_id') && in_array($roleName, ['supervisor', 'qa-trainer'])) {
             $userQuery->where('team_leader_id', $request->team_leader_id);
         }
 
@@ -56,7 +55,7 @@ class DashboardController extends Controller
         // Ambil data performa lengkap untuk tabel
         $allUsersPerformance = $this->getDetailedPerformance($visibleUserIds, $periodId);
 
-        // Ambil data Top 3 Performers
+        // Ambil data Top 3 Performers berdasarkan lingkup pengguna
         $topInbound = $this->getTopPerformers($visibleUserIds, $periodId, 'agent-inbound');
         $topSurjam = $this->getTopPerformers($visibleUserIds, $periodId, 'agent-surjam');
         

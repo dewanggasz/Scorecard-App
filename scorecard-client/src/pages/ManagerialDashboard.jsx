@@ -6,10 +6,10 @@ import axios from '../lib/axios';
 import { AuthContext } from '../App';
 import { Link } from 'react-router-dom';
 import { Award, Users } from 'lucide-react';
-import ChartDashboard from '../components/ChartDashboard'; // Import komponen chart
+import ChartDashboard from '../components/ChartDashboard';
 
 // ============================================================================
-// Konfigurasi Kolom untuk Setiap Peran
+// Konfigurasi Kolom untuk Setiap Peran (LENGKAP DAN DIPERBAIKI)
 // ============================================================================
 const getColumnValue = (user, key, defaultValue = 'N/A') => user.scorecard_details?.[key]?.value ?? defaultValue;
 
@@ -18,15 +18,55 @@ const agentInboundColumns = [
     { key: 'name', header: 'Name', render: (user, periodId) => <Link to={`/users/${user.id}/performance?period_id=${periodId}`} className="font-medium text-indigo-600 hover:underline">{user.name}</Link> },
     { key: 'team_leader', header: 'Team Leader', render: user => <span className="text-gray-500">{user.team_leader_name}</span> },
     { key: 'aht', header: 'AHT', render: user => getColumnValue(user, 'AHT') },
-    { key: 'productivity_day', header: 'Productivity/Day', render: user => {
-        const prod = getColumnValue(user, 'Productivity');
-        return prod !== 'N/A' ? (prod / 22).toFixed(2) : 'N/A';
+    { key: 'aht_monthly', header: 'AHT Monthly (s)', render: user => {
+        const aht = getColumnValue(user, 'AHT', '0:0:0');
+        if (aht === 'N/A' || !aht.includes(':')) return 'N/A';
+        const parts = aht.split(':');
+        return (parseInt(parts[0] || 0)*3600) + (parseInt(parts[1] || 0)*60) + parseInt(parts[2] || 0);
     }},
+    { key: 'productivity', header: 'Productivity', render: user => {
+        const prodDay = getColumnValue(user, 'Productivity/Day');
+        return prodDay !== 'N/A' ? (parseFloat(prodDay) * 22).toFixed(0) : 'N/A';
+    }},
+    { key: 'productivity_day', header: 'Productivity/Day', render: user => getColumnValue(user, 'Productivity/Day') },
+    { key: 'utilization', header: 'Utilization', render: user => `${getColumnValue(user, 'Utilization')}%` },
+    { key: 'service_level', header: 'Service Level', render: user => `${getColumnValue(user, 'Service Level')}%` },
     { key: 'attendance', header: 'Attendance', render: user => `${getColumnValue(user, 'Attendance')}%` },
     { key: 'qa', header: 'QA', render: user => `${getColumnValue(user, 'QA')}%` },
+    { key: 'excess', header: 'Excess', render: user => `${getColumnValue(user, 'Excess')}%` },
+    { key: 'testing_score', header: 'Testing Score', render: user => getColumnValue(user, 'Testing Score') },
     { key: 'scorecard', header: 'Scorecard', render: user => <span className="font-semibold text-indigo-600">{user.total_score ? Number(user.total_score).toFixed(2) : 'N/A'}</span> },
 ];
-// Anda bisa menambahkan `agentSurjamColumns` dan `teamLeaderColumns` di sini dengan cara yang sama
+
+const agentSurjamColumns = [
+    { key: 'unique_id', header: 'ID Karyawan', render: user => <span className="text-gray-500">{user.unique_id}</span> },
+    { key: 'name', header: 'Name', render: (user, periodId) => <Link to={`/users/${user.id}/performance?period_id=${periodId}`} className="font-medium text-indigo-600 hover:underline">{user.name}</Link> },
+    { key: 'team_leader', header: 'Team Leader', render: user => <span className="text-gray-500">{user.team_leader_name}</span> },
+    { key: 'aht_penginputan', header: 'AHT Penginputan', render: user => getColumnValue(user, 'AHT Penginputan Surjam') },
+    { key: 'aht_pulang_show', header: 'AHT Pulang Show', render: user => getColumnValue(user, 'AHT Pasien Pulang Show') },
+    { key: 'aht_pulang_swipe', header: 'AHT Pulang Swipe', render: user => getColumnValue(user, 'AHT Pasien Pulang Swipe') },
+    { key: 'prod_pulang_swipe', header: 'Prod Pulang Swipe', render: user => getColumnValue(user, 'Productivity Pulang Swipe') },
+    { key: 'prod_pulang_show', header: 'Prod Pulang Show', render: user => getColumnValue(user, 'Productivity Pulang Show') },
+    { key: 'prod_surjam', header: 'Productivity Surjam', render: user => getColumnValue(user, 'Productivity Surjam') },
+    { key: 'reject', header: 'Reject', render: user => getColumnValue(user, 'Reject') },
+    { key: 'kesalahan_perhitungan', header: 'Kesalahan Hitung', render: user => getColumnValue(user, 'Kesalahan Perhitungan') },
+    { key: 'qa', header: 'QA', render: user => `${getColumnValue(user, 'QA')}%` },
+    { key: 'attendance', header: 'Attendance', render: user => `${getColumnValue(user, 'Attendance')}%` },
+    { key: 'excess', header: 'Excess', render: user => `${getColumnValue(user, 'Excess')}%` },
+    { key: 'testing_score', header: 'Testing Score', render: user => getColumnValue(user, 'Testing Score') },
+    { key: 'scorecard', header: 'Scorecard', render: user => <span className="font-semibold text-indigo-600">{user.total_score ? Number(user.total_score).toFixed(2) : 'N/A'}</span> },
+];
+
+const teamLeaderColumns = [
+    { key: 'unique_id', header: 'ID Karyawan', render: user => <span className="text-gray-500">{user.unique_id}</span> },
+    { key: 'name', header: 'Name', render: (user, periodId) => <Link to={`/users/${user.id}/performance?period_id=${periodId}`} className="font-medium text-indigo-600 hover:underline">{user.name}</Link> },
+    { key: 'avg_team_score', header: 'Avg. Team Score', render: user => getColumnValue(user, 'Average Scorecard Team') },
+    { key: 'attendance', header: 'Attendance', render: user => `${getColumnValue(user, 'Attendance')}%` },
+    { key: 'turnover', header: 'Turnover', render: user => getColumnValue(user, 'Turnover') },
+    { key: 'attitude', header: 'Attitude', render: user => getColumnValue(user, 'Attitude') },
+    { key: 'testing_score', header: 'Testing Score', render: user => getColumnValue(user, 'Testing Score') },
+    { key: 'scorecard', header: 'Scorecard', render: user => <span className="font-semibold text-indigo-600">{user.total_score ? Number(user.total_score).toFixed(2) : 'N/A'}</span> },
+];
 
 const defaultColumns = [
     { key: 'name', header: 'Name', render: (user, periodId) => <Link to={`/users/${user.id}/performance?period_id=${periodId}`} className="font-medium text-indigo-600 hover:underline">{user.name}</Link> },
@@ -98,24 +138,20 @@ const ManagerialDashboard = () => {
     const isSupervisorOrQA = useMemo(() => ['supervisor', 'qa-trainer'].includes(auth.user.role.name), [auth.user.role.name]);
 
     useEffect(() => {
-        // Fetch data untuk dropdown filter (hanya untuk SPV/QA)
-        if (isSupervisorOrQA) {
-            const fetchFilterData = async () => {
-                try {
-                    const [rolesRes, tlRes] = await Promise.all([
-                        axios.get('/roles'),
-                        axios.get('/users?role=team-leader')
-                    ]);
-                    setRoles(rolesRes.data.filter(r => r.name !== 'supervisor'));
-                    setTeamLeaders(tlRes.data.data);
-                } catch (error) { console.error("Failed to fetch filter data", error); }
-            };
-            fetchFilterData();
-        }
-    }, [isSupervisorOrQA]);
+        const fetchFilterData = async () => {
+            try {
+                const [rolesRes, tlRes] = await Promise.all([
+                    axios.get('/roles'),
+                    axios.get('/users?role=team-leader')
+                ]);
+                setRoles(rolesRes.data.filter(r => r.name !== 'supervisor'));
+                setTeamLeaders(tlRes.data.data);
+            } catch (error) { console.error("Failed to fetch filter data", error); }
+        };
+        fetchFilterData();
+    }, []);
 
     useEffect(() => {
-        // Fetch daftar periode (untuk semua manajer)
         axios.get('/periods').then(res => {
             setPeriods(res.data);
             if (res.data.length > 0) setSelectedPeriod(res.data[0].id);
@@ -143,9 +179,19 @@ const ManagerialDashboard = () => {
         setFilters(prev => ({ ...prev, [name]: value }));
     };
 
-    // Tentukan kolom tabel berdasarkan filter
-    const selectedRole = roles.find(r => r.id == filters.role_id);
-    const tableColumns = selectedRole?.name === 'agent-inbound' ? agentInboundColumns : defaultColumns;
+    const tableColumns = useMemo(() => {
+        const selectedRoleName = roles.find(r => r.id == filters.role_id)?.name;
+        if (selectedRoleName === 'agent-inbound') return agentInboundColumns;
+        if (selectedRoleName === 'agent-surjam') return agentSurjamColumns;
+        if (selectedRoleName === 'team-leader') return teamLeaderColumns;
+        if (auth.user.role.name === 'team-leader') {
+            const teamHasInbound = dashboardData?.all_users_performance?.some(u => u.role.name === 'agent-inbound');
+            if (teamHasInbound) return agentInboundColumns;
+            const teamHasSurjam = dashboardData?.all_users_performance?.some(u => u.role.name === 'agent-surjam');
+            if (teamHasSurjam) return agentSurjamColumns;
+        }
+        return defaultColumns;
+    }, [filters.role_id, roles, auth.user.role.name, dashboardData]);
 
     return (
         <div>
@@ -164,7 +210,6 @@ const ManagerialDashboard = () => {
                 
                 {!loading && dashboardData && (
                     <div className="mt-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
-                        {/* Kolom Utama: Tabel */}
                         <div className="lg:col-span-3">
                             {isSupervisorOrQA && (
                                 <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
@@ -187,7 +232,6 @@ const ManagerialDashboard = () => {
                             <DetailedUserTable users={dashboardData.all_users_performance} columns={tableColumns} periodId={selectedPeriod} />
                         </div>
 
-                        {/* Kolom Samping: Top Performers */}
                         <div className="lg:col-span-1 space-y-6">
                             <TopPerformers title="Top Inbound Agents" performers={dashboardData.top_performers.inbound} />
                             <TopPerformers title="Top Surjam Agents" performers={dashboardData.top_performers.surjam} />
