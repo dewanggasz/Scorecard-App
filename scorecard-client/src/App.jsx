@@ -9,6 +9,7 @@ import DataInput from './pages/DataInput';
 import ManagerialDashboard from './pages/ManagerialDashboard';
 import PermissionManagement from './pages/PermissionManagement';
 import UserPerformanceDetail from './pages/UserPerformanceDetail';
+import ImportExport from './pages/ImportExport';
 import axios from './lib/axios';
 
 export const AuthContext = createContext(null);
@@ -56,6 +57,7 @@ function App() {
             <Route path="data-input" element={<DataInput />} />
             <Route path="permissions" element={<PermissionManagement />} />
             <Route path="dashboard" element={<ManagerialDashboard />} />
+            <Route path="import-export" element={<ImportExport />} /> {/* <-- Tambahkan rute baru */}
             <Route path="users/:userId/performance" element={<UserPerformanceDetail />} />
           </Route>
 

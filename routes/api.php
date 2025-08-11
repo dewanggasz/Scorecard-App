@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ScorecardPeriodController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\FeedbackCommentController;
 use App\Http\Controllers\Api\UserPerformanceController;
+use App\Http\Controllers\Api\DataImportExportController;
 use App\Http\Controllers\Api\ChartController;
 use App\Http\Controllers\Api\UserController;
 
@@ -69,6 +70,9 @@ Route::middleware(['auth:sanctum', 'role:manage-users'])->group(function () {
     Route::get('/permissions', [PermissionController::class, 'index']);
     Route::get('/roles-with-permissions', [PermissionController::class, 'rolesWithPermissions']);
     Route::post('/permissions/sync', [PermissionController::class, 'syncPermissions']);
+
+    // Rute untuk ekspor
+    Route::get('/export/users', [DataImportExportController::class, 'exportUsers']);
 });
 
 
@@ -86,4 +90,7 @@ Route::middleware(['auth:sanctum', 'role:input-scorecard-data'])->group(function
     Route::post('/periods', [ScorecardPeriodController::class, 'store']);
     Route::post('scorecard-data', [ScorecardDataController::class, 'store']);
     Route::post('scorecards/calculate', [ScorecardCalculationController::class, 'calculate']);
+
+    // Rute untuk impor
+    Route::post('/import/scorecard', [DataImportExportController::class, 'importScorecard']);
 });
